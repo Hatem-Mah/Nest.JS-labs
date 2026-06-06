@@ -8,4 +8,5 @@ export class User {
   // Email is stored normalized to keep it unique.
   email: string;
   courses: number[];
+  imageName?: string;
 }

@@ -1,22 +1,44 @@
 import {
 	Body,
+	BadRequestException,
 	Controller,
 	Delete,
 	Get,
+	UploadedFile,
 	Param,
 	ParseIntPipe,
 	Patch,
 	Post,
 	UseGuards,
+	UseInterceptors,
 	UsePipes,
 	ValidationPipe,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
 import { AuthGuard } from '../common/guards/auth/auth.guard';
 import { RoleGuard } from '../common/guards/role/role.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { diskStorage } from 'multer';
+import { extname, join } from 'path';
+import { mkdirSync } from 'fs';
+
+const uploadDestination = join(process.cwd(), 'uploads', 'users');
+
+const imageUploadOptions = {
+	storage: diskStorage({
+		destination: (req: Express.Request, file, callback) => {
+			mkdirSync(uploadDestination, { recursive: true });
+			callback(null, uploadDestination);
+		},
+		filename: (req: Express.Request, file, callback) => {
+			const extension = extname(file.originalname);
+			callback(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${extension}`);
+		},
+	}),
+};
 
 @Controller('users')
 @UseGuards(AuthGuard)
@@ -58,5 +80,20 @@ export class UsersController {
 	@UseGuards(RoleGuard)
 	remove(@Param('id', ParseIntPipe) id: number) {
 		return this.usersService.remove(id);
+	}
+
+	@Post(':id/image')
+	@Roles('Admin')
+	@UseGuards(RoleGuard)
+	@UseInterceptors(FileInterceptor('image', imageUploadOptions))
+	uploadImage(
+		@Param('id', ParseIntPipe) id: number,
+		@UploadedFile() file: Express.Multer.File,
+	) {
+		if (!file) {
+			throw new BadRequestException('Image file is required.');
+		}
+
+		return this.usersService.attachImage(id, file.filename);
 	}
 }
