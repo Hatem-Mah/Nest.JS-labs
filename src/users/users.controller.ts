@@ -5,6 +5,8 @@ import {
 	Delete,
 	Get,
 	UploadedFile,
+	NotFoundException,
+	Res,
 	Param,
 	ParseIntPipe,
 	Patch,
@@ -14,6 +16,7 @@ import {
 	UsePipes,
 	ValidationPipe,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -21,6 +24,7 @@ import { UsersService } from './users.service';
 import { AuthGuard } from '../common/guards/auth/auth.guard';
 import { RoleGuard } from '../common/guards/role/role.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { SkipResponseFormat } from '../common/decorators/skip-response-format.decorator';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import { mkdirSync } from 'fs';
@@ -95,5 +99,19 @@ export class UsersController {
 		}
 
 		return this.usersService.attachImage(id, file.filename);
+	}
+
+	@Get(':id/image')
+	@Roles('Admin', 'SuperVisior')
+	@UseGuards(RoleGuard)
+	@SkipResponseFormat()
+	getImage(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
+		const user = this.usersService.findOne(id);
+
+		if (!user.imageName) {
+			throw new NotFoundException('User image not found.');
+		}
+
+		return res.sendFile(user.imageName, { root: uploadDestination });
 	}
 }

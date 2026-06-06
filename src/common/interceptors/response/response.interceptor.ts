@@ -6,12 +6,24 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Response } from 'express';
 import { catchError, map, Observable, throwError } from 'rxjs';
 
 @Injectable()
 export class ResponseInterceptor implements NestInterceptor {
+  constructor(private readonly reflector: Reflector) {}
+
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
+    const skipResponseFormat = this.reflector.getAllAndOverride<boolean>(
+      'SKIP_RESPONSE_FORMAT',
+      [context.getHandler(), context.getClass()],
+    );
+
+    if (skipResponseFormat) {
+      return next.handle();
+    }
+
     const ctx = context.switchToHttp();
     const res: Response = ctx.getResponse();
     const startedAt = Date.now();
