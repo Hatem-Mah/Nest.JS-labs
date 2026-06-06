@@ -1,0 +1,1 @@
+export const COURSES_STORE = 'COURSES_STORE';

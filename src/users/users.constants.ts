@@ -1,0 +1,2 @@
+export const USERS_STORE = 'USERS_STORE';
+export const EMAIL_NORMALIZER = 'EMAIL_NORMALIZER';
