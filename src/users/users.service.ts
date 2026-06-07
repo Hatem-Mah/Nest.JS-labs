@@ -87,6 +87,12 @@ export class UsersService {
 		return this.store.users.splice(index, 1)[0];
 	}
 
+	attachImage(id: number, imageName: string): User {
+		const user = this.findUserById(id);
+		user.imageName = imageName;
+		return user;
+	}
+
 	private findUserById(id: number): User {
 		const user = this.store.users.find((item) => item.id === id);
 		if (!user) {
